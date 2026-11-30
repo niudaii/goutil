@@ -25,5 +25,5 @@ Independent Go submodule providing reusable HTTP client, OpenID Connect cookie a
 Released as a Go submodule under tag `seckit/vX.Y.Z`:
 
 ```sh
-go get github.com/niudaii/goutil/seckit@v0.3.0
+go get github.com/niudaii/goutil/seckit@v0.4.0
 ```

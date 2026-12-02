@@ -24,7 +24,7 @@ func TestRegisterRoutes(t *testing.T) {
 		path   string
 		marker string
 	}{
-		{ui.TokensCSSPath, "--primary: #1d4ed8"},
+		{ui.TokensCSSPath, "--primary: #2352c8"},
 		{ui.ShellJSPath, "SecOps"},
 		{ui.NavJSONPath, `"current":"cves"`},
 	} {

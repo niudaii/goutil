@@ -115,16 +115,45 @@
     return svg;
   }
 
+  function checkIconSVG() {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', 'M3.5 8.5 6.5 11.5 12.5 4.75');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.75');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    return svg;
+  }
+
   function fallbackCopy(value) {
+    var prevFocus = document.activeElement;
+    var sx = global.scrollX || 0;
+    var sy = global.scrollY || 0;
     var field = document.createElement('textarea');
     field.value = value;
     field.setAttribute('readonly', '');
     field.style.position = 'fixed';
-    field.style.left = '-9999px';
+    field.style.left = '0';
     field.style.top = '0';
+    field.style.width = '1px';
+    field.style.height = '1px';
+    field.style.padding = '0';
+    field.style.border = '0';
     field.style.opacity = '0';
+    field.style.pointerEvents = 'none';
     document.body.appendChild(field);
-    field.select();
+    try {
+      field.focus({ preventScroll: true });
+    } catch (_) {
+      field.focus();
+    }
+    field.setSelectionRange(0, value.length);
     var ok = false;
     try {
       ok = document.execCommand('copy');
@@ -132,6 +161,12 @@
       ok = false;
     } finally {
       field.remove();
+      if (prevFocus && prevFocus.focus && prevFocus.isConnected) {
+        try { prevFocus.focus({ preventScroll: true }); } catch (_) {}
+      }
+      if ((global.scrollX || 0) !== sx || (global.scrollY || 0) !== sy) {
+        global.scrollTo(sx, sy);
+      }
     }
     return ok;
   }
@@ -146,7 +181,8 @@
           button._secopsPrevChildren = Array.prototype.slice.call(button.childNodes);
         }
         button.classList.add('is-copied');
-        button.textContent = '已复制';
+        button.replaceChildren(checkIconSVG());
+        button.setAttribute('aria-label', '已复制 ' + (label || str));
         global.clearTimeout(button._secopsCopyTimer);
         button._secopsCopyTimer = global.setTimeout(function () {
           button.classList.remove('is-copied');
@@ -155,14 +191,13 @@
           } else {
             button.replaceChildren(copyIconSVG());
           }
-        }, 1500);
+          button.setAttribute('aria-label', '复制 ' + (label || str));
+        }, 1400);
       }
-      toast('已复制 ' + (label || str), 'success', 2000);
       return true;
     };
 
     var onFail = function () {
-      toast('复制失败，请手动选择复制', 'error');
       return false;
     };
 

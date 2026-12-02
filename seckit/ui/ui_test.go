@@ -30,7 +30,7 @@ func TestAssetsAndNavRoutes(t *testing.T) {
 		contentType string
 		markers     []string
 	}{
-		{http.MethodGet, TokensCSSPath, "text/css", []string{"--primary: #2b59d9", "--primary-btn:", "--primary-contrast:", "--soft: #edf1f7"}},
+		{http.MethodGet, TokensCSSPath, "text/css", []string{"--primary: #1d4ed8", "--primary-btn:", "--primary-contrast:", "--soft: #eaeff7", "--glass-blur:", ".secops-seg", "prefers-reduced-transparency", "prefers-contrast: more"}},
 		{http.MethodHead, TokensCSSPath, "text/css", nil},
 		{http.MethodGet, ShellJSPath, "application/javascript", []string{"global.SecOps", "enhanceSearchInput", "copyIconSVG"}},
 		{http.MethodHead, ShellJSPath, "application/javascript", nil},

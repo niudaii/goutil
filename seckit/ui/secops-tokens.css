@@ -755,7 +755,7 @@ html {
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--border);
-  box-shadow: var(--glass-highlight), var(--shadow-glass);
+  box-shadow: none;
   text-align: center;
   display: flex;
   flex-direction: column;

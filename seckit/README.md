@@ -20,10 +20,14 @@ Independent Go submodule providing reusable HTTP client, OpenID Connect cookie a
 3. `SECOPS_NAV_JSON`: Inline JSON string environment override.
 4. `Config.Defaults` + per-item `SECOPS_NAV_<KEY>_URL` overrides (`"-"` hides an item).
 
+## CSS Redline Check
+
+SecOps CSS redlines: run `make check-ui` from this module with all ten sibling sites present; see [the checker guide](ui/csscheck/README.md) for source inventory, rules, latest check status and static-analysis limits.
+
 ## Installation
 
 Released as a Go submodule under tag `seckit/vX.Y.Z`:
 
 ```sh
-go get github.com/niudaii/goutil/seckit@v0.5.0
+go get github.com/niudaii/goutil/seckit@v0.6.2
 ```

@@ -2,10 +2,13 @@ package ui
 
 import (
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -67,6 +70,87 @@ func TestAssetsAndNavRoutes(t *testing.T) {
 	if nav.Current != "cves" || len(nav.Items) != 2 {
 		t.Fatalf("unexpected nav response (unsafe URL should be dropped): %+v", nav)
 	}
+}
+
+func TestTokenContrast(t *testing.T) {
+	data, err := assets.ReadFile("secops-tokens.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	css := string(data)
+	light := tokenBlock(t, css, ":root {")
+	dark := tokenBlock(t, css, `:root[data-theme="dark"] {`)
+	for _, tc := range []struct {
+		theme  string
+		block  map[string]string
+		bgName string
+		fg     []string
+	}{
+		{"light", light, "--surface", []string{"--muted", "--subtle", "--critical", "--high", "--medium", "--low"}},
+		{"light", light, "--bg", []string{"--subtle", "--medium"}},
+		{"dark", dark, "--surface", []string{"--muted", "--subtle", "--primary", "--critical", "--high", "--medium", "--low"}},
+		{"dark", dark, "--soft", []string{"--muted", "--subtle", "--primary"}},
+	} {
+		bg := tc.block[tc.bgName]
+		if bg == "" {
+			t.Fatalf("%s theme missing %s", tc.theme, tc.bgName)
+		}
+		for _, name := range tc.fg {
+			fg := tc.block[name]
+			if fg == "" {
+				t.Fatalf("%s theme missing %s", tc.theme, name)
+			}
+			if got := contrastRatio(t, fg, bg); got < 4.5 {
+				t.Errorf("%s %s on %s contrast %.2f < 4.5", tc.theme, name, tc.bgName, got)
+			}
+		}
+	}
+}
+
+func tokenBlock(t *testing.T, css, selector string) map[string]string {
+	t.Helper()
+	start := strings.Index(css, selector)
+	if start < 0 {
+		t.Fatalf("selector %q not found", selector)
+	}
+	start += len(selector)
+	end := strings.Index(css[start:], "}")
+	if end < 0 {
+		t.Fatalf("selector %q block not closed", selector)
+	}
+	tokens := make(map[string]string)
+	for _, match := range regexp.MustCompile(`(--[\w-]+):\s*(#[0-9a-fA-F]{6})`).FindAllStringSubmatch(css[start:start+end], -1) {
+		tokens[match[1]] = match[2]
+	}
+	return tokens
+}
+
+func contrastRatio(t *testing.T, fg, bg string) float64 {
+	t.Helper()
+	f, b := relativeLuminance(t, fg), relativeLuminance(t, bg)
+	if f < b {
+		f, b = b, f
+	}
+	return (f + 0.05) / (b + 0.05)
+}
+
+func relativeLuminance(t *testing.T, hex string) float64 {
+	t.Helper()
+	if len(hex) != 7 || hex[0] != '#' {
+		t.Fatalf("invalid hex color %q", hex)
+	}
+	channel := func(offset int) float64 {
+		value, err := strconv.ParseUint(hex[offset:offset+2], 16, 8)
+		if err != nil {
+			t.Fatalf("invalid hex color %q: %v", hex, err)
+		}
+		c := float64(value) / 255
+		if c <= 0.04045 {
+			return c / 12.92
+		}
+		return math.Pow((c+0.055)/1.055, 3)
+	}
+	return 0.2126*channel(1) + 0.7152*channel(3) + 0.0722*channel(5)
 }
 
 func TestResolveNavEnvOverrides(t *testing.T) {

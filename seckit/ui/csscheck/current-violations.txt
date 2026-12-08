@@ -1,0 +1,19 @@
+go test ./ui/...
+ok  	github.com/niudaii/goutil/seckit/ui	0.401s
+?   	github.com/niudaii/goutil/seckit/ui/cmd/csscheck	[no test files]
+ok  	github.com/niudaii/goutil/seckit/ui/csscheck	(cached)
+ok  	github.com/niudaii/goutil/seckit/ui/ginui	0.382s
+go run ./ui/cmd/csscheck -root "/Users/zp857/workspace/code/golang"
+seckit: 3 source files, 0 violations
+dashboard-cves: 3 source files, 0 violations
+dashboard-pentest: 40 source files, 0 violations
+dashboard-news: 3 source files, 0 violations
+dashboard-os: 1 source files, 0 violations
+dashboard-rss: 1 source files, 0 violations
+dashboard-article: 33 source files, 0 violations
+dashboard-leakscan: 3 source files, 0 violations
+watch-version: 33 source files, 0 violations
+watch-cves: 35 source files, 0 violations
+watch-rss: 7 source files, 0 violations
+
+exit=0

@@ -107,6 +107,26 @@ func TestTokenContrast(t *testing.T) {
 	}
 }
 
+func TestFontStackAndStickyFocusOffset(t *testing.T) {
+	data, err := assets.ReadFile("secops-tokens.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	css := string(data)
+	if strings.Contains(css, `"system-ui"`) {
+		t.Error(`system-ui must be an unquoted generic family keyword`)
+	}
+	if !strings.Contains(css, "system-ui, sans-serif") {
+		t.Error("font stack must end with the generic system-ui and sans-serif families")
+	}
+	if !strings.Contains(css, "scroll-padding-top: 64px") {
+		t.Error("html must reserve the sticky header height when scrolling focus into view")
+	}
+	if !strings.Contains(css, "scroll-margin-block: 64px 8px") {
+		t.Error("focus targets must scroll clear of the sticky header")
+	}
+}
+
 func tokenBlock(t *testing.T, css, selector string) map[string]string {
 	t.Helper()
 	start := strings.Index(css, selector)

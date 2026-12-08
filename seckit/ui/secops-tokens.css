@@ -220,12 +220,13 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  scroll-padding-top: 64px;
 }
 
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
-  scroll-margin-block: 8px;
+  scroll-margin-block: 64px 8px;
 }
 
 .secops-tabular {

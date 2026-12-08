@@ -29,5 +29,5 @@ SecOps CSS redlines: run `make check-ui` from this module with all ten sibling s
 Released as a Go submodule under tag `seckit/vX.Y.Z`:
 
 ```sh
-go get github.com/niudaii/goutil/seckit@v0.6.2
+go get github.com/niudaii/goutil/seckit@v0.6.4
 ```

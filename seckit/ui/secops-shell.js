@@ -257,7 +257,14 @@
       })
       .then(function (data) {
         var items = Array.isArray(data && data.items) ? data.items : [];
-        var current = (data && data.current) || '';
+        var activeKey = '';
+        try {
+          var endpointURL = new URL(endpoint, global.location.href);
+          activeKey = (endpointURL.searchParams.get('current') || '').trim();
+        } catch (_) {
+          activeKey = '';
+        }
+        var current = activeKey || (data && data.current) || '';
         var frag = document.createDocumentFragment();
         for (var i = 0; i < items.length; i++) {
           var item = items[i];

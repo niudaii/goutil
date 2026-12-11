@@ -127,6 +127,82 @@ func TestFontStackAndStickyFocusOffset(t *testing.T) {
 	}
 }
 
+func TestSuiteNavVisualContract(t *testing.T) {
+	data, err := assets.ReadFile("secops-tokens.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	css := string(data)
+	nav := styleBlock(t, css, ".secops-nav {")
+	item := styleBlock(t, css, ".secops-nav-item {")
+	active := styleBlock(t, css, `.secops-nav-item.is-active,
+.secops-nav-item[aria-current="page"] {`)
+
+	for _, want := range []string{
+		"gap: 4px;",
+		"padding: 2px;",
+		"border-radius: var(--radius-md);",
+		"background: var(--soft);",
+		"border: 1px solid var(--border);",
+	} {
+		if !strings.Contains(nav, want) {
+			t.Errorf("suite nav missing %q", want)
+		}
+	}
+	for _, want := range []string{
+		"height: 28px;",
+		"padding: 0 10px;",
+		"border-radius: var(--radius-sm);",
+		"font-size: 12.5px;",
+		"font-weight: 500;",
+	} {
+		if !strings.Contains(item, want) {
+			t.Errorf("suite nav item missing %q", want)
+		}
+	}
+	for _, want := range []string{
+		"background: var(--surface);",
+		"color: var(--primary);",
+		"font-weight: 600;",
+	} {
+		if !strings.Contains(active, want) {
+			t.Errorf("active suite nav item missing %q", want)
+		}
+	}
+	for _, forbidden := range []string{"box-shadow", "border:"} {
+		if strings.Contains(active, forbidden) {
+			t.Errorf("active suite nav item must not set %s", forbidden)
+		}
+	}
+
+	shell, err := assets.ReadFile("secops-shell.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`searchParams.get('current')`,
+		`var current = activeKey || (data && data.current) || '';`,
+	} {
+		if !strings.Contains(string(shell), want) {
+			t.Errorf("suite nav shell missing current override %q", want)
+		}
+	}
+}
+
+func styleBlock(t *testing.T, css, selector string) string {
+	t.Helper()
+	start := strings.Index(css, selector)
+	if start < 0 {
+		t.Fatalf("selector %q not found", selector)
+	}
+	start += len(selector)
+	end := strings.Index(css[start:], "}")
+	if end < 0 {
+		t.Fatalf("selector %q block not closed", selector)
+	}
+	return css[start : start+end]
+}
+
 func tokenBlock(t *testing.T, css, selector string) map[string]string {
 	t.Helper()
 	start := strings.Index(css, selector)

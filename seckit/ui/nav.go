@@ -25,6 +25,7 @@ type NavItem struct {
 type NavResponse struct {
 	Current string    `json:"current"`
 	Items   []NavItem `json:"items"`
+	Source  string    `json:"source,omitempty"`
 }
 
 const (
@@ -74,27 +75,40 @@ func resetNavCaches() {
 // defaults and optional SECOPS_NAV_<KEY>_URL environment overrides.
 // Setting SECOPS_NAV_<KEY>_URL to "-" hides that item.
 func ResolveNav(defaults []NavItem) []NavItem {
-	return resolveNavFromEnv(defaults, os.Getenv)
+	items, _ := ResolveNavWithSource(defaults)
+	return items
+}
+
+// ResolveNavWithSource resolves suite navigation and reports where it came
+// from. A "remote" source means the centralized SECOPS_NAV_URL artifact was
+// used, so a page may safely auto-mount only the matching current entry.
+func ResolveNavWithSource(defaults []NavItem) ([]NavItem, string) {
+	return resolveNavFromEnvWithSource(defaults, os.Getenv)
 }
 
 func resolveNavFromEnv(defaults []NavItem, getenv func(string) string) []NavItem {
+	items, _ := resolveNavFromEnvWithSource(defaults, getenv)
+	return items
+}
+
+func resolveNavFromEnvWithSource(defaults []NavItem, getenv func(string) string) ([]NavItem, string) {
 	if getenv == nil {
 		getenv = func(string) string { return "" }
 	}
 	if rawURL := strings.TrimSpace(getenv("SECOPS_NAV_URL")); isSafeRemoteNavURL(rawURL) {
 		ttl := parseNavCacheTTL(getenv("SECOPS_NAV_CACHE_TTL"))
 		if items, ok := resolveNavFromURL(rawURL, ttl); ok {
-			return items
+			return items, "remote"
 		}
 	}
 	if filePath := strings.TrimSpace(getenv("SECOPS_NAV_FILE")); filePath != "" {
 		if items, ok := resolveNavFromFile(filePath); ok {
-			return items
+			return items, "local"
 		}
 	}
 	if raw := strings.TrimSpace(getenv("SECOPS_NAV_JSON")); raw != "" {
 		if items, ok := parseNavPayload([]byte(raw)); ok {
-			return items
+			return items, "local"
 		}
 	}
 
@@ -119,7 +133,7 @@ func resolveNavFromEnv(defaults []NavItem, getenv func(string) string) []NavItem
 			out = append(out, item)
 		}
 	}
-	return out
+	return out, "local"
 }
 
 func parseNavCacheTTL(raw string) time.Duration {
@@ -375,9 +389,11 @@ func NavHandler(cfg Config) http.HandlerFunc {
 	defaults := append([]NavItem(nil), cfg.Defaults...)
 	current := strings.TrimSpace(cfg.Current)
 	return func(w http.ResponseWriter, r *http.Request) {
+		items, source := ResolveNavWithSource(defaults)
 		payload := NavResponse{
 			Current: current,
-			Items:   ResolveNav(defaults),
+			Items:   items,
+			Source:  source,
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.Header().Set("X-Content-Type-Options", "nosniff")

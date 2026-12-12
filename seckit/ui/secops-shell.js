@@ -247,24 +247,71 @@
     return /^https?:\/\/\S+$/i.test(val);
   }
 
+  function parseNavURL(raw, base) {
+    try {
+      return new URL(raw, base || global.location.href);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function activeNavKey(items, current, explicit) {
+    if (!explicit) return '';
+    var key = String(current || '').trim();
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] && items[i].key === key) return key;
+    }
+    return '';
+  }
+
+  function autoNavKey(items) {
+    var pageURL = parseNavURL(global.location.href);
+    if (!pageURL) return '';
+    var actualPath = pageURL.pathname.replace(/\/+$/, '') || '/';
+    var matchKey = '';
+    var matchLength = -1;
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      if (!item || !item.key || !isSafeNavUrl(item.url)) continue;
+      var itemURL = parseNavURL(item.url, global.location.href);
+      if (!itemURL || itemURL.origin !== pageURL.origin) continue;
+      var itemPath = itemURL.pathname.replace(/\/+$/, '') || '/';
+      var matches = actualPath === itemPath || (itemPath !== '/' && actualPath.indexOf(itemPath + '/') === 0);
+      if (!matches || itemPath.length <= matchLength) continue;
+      matchKey = item.key;
+      matchLength = itemPath.length;
+    }
+    return matchKey;
+  }
+
+  function resolveActiveNavKey(items, current, explicit) {
+    return activeNavKey(items, current, explicit) || autoNavKey(items);
+  }
+
   function mountNav(container, options) {
     if (!container) return Promise.resolve();
     var endpoint = (options && options.endpoint) || '/secops/nav.json';
-    return global.fetch(endpoint, { credentials: 'same-origin', cache: 'no-store' })
+    var explicitCurrent = Boolean(options && options.current);
+    var requestedCurrent = (options && options.current) || '';
+    var autoMount = Boolean(options && options.autoMount);
+    var endpointURL = parseNavURL(endpoint);
+    if (endpointURL && !requestedCurrent) {
+      requestedCurrent = (endpointURL.searchParams.get('current') || '').trim();
+      explicitCurrent = Boolean(requestedCurrent);
+    }
+    return global.fetch(endpointURL ? endpointURL.href : endpoint, { credentials: 'same-origin', cache: 'no-store' })
       .then(function (resp) {
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         return resp.json();
       })
       .then(function (data) {
         var items = Array.isArray(data && data.items) ? data.items : [];
-        var activeKey = '';
-        try {
-          var endpointURL = new URL(endpoint, global.location.href);
-          activeKey = (endpointURL.searchParams.get('current') || '').trim();
-        } catch (_) {
-          activeKey = '';
+        var centralized = Boolean(data && data.source === 'remote');
+        if (autoMount && !container.isConnected) {
+          if (!explicitCurrent && !centralized) return;
+          if (!resolveActiveNavKey(items, data && data.current, false)) return;
         }
-        var current = activeKey || (data && data.current) || '';
+        var current = resolveActiveNavKey(items, requestedCurrent || (data && data.current), explicitCurrent);
         var frag = document.createDocumentFragment();
         for (var i = 0; i < items.length; i++) {
           var item = items[i];
@@ -294,6 +341,48 @@
       .catch(function () {
         // Leave empty when /secops/nav.json is unavailable.
       });
+  }
+
+  function mountAutomaticNavs() {
+    var mastheads = document.querySelectorAll('.secops-masthead-inner');
+    for (var i = 0; i < mastheads.length; i++) {
+      var masthead = mastheads[i];
+      if (masthead.querySelector(':scope > .secops-nav, :scope > [data-secops-nav]')) continue;
+      if (masthead.dataset.secopsNavMounting) continue;
+      masthead.dataset.secopsNavMounting = '1';
+      var nav = document.createElement('nav');
+      nav.className = 'secops-nav';
+      nav.setAttribute('aria-label', '安全运营套件');
+      mountNav(nav, { endpoint: '/secops/nav.json', autoMount: true }).then(function () {
+        if (!nav.firstChild || !masthead.isConnected) {
+          delete masthead.dataset.secopsNavMounting;
+          return;
+        }
+        if (masthead.querySelector(':scope > .secops-nav, :scope > [data-secops-nav]')) return;
+        var actions = masthead.querySelector(':scope > .secops-actions');
+        masthead.insertBefore(nav, actions || null);
+      }).catch(function () {
+        delete masthead.dataset.secopsNavMounting;
+      });
+    }
+  }
+
+  function watchAutomaticNavs() {
+    mountAutomaticNavs();
+    if (typeof global.MutationObserver !== 'function' || !document.body) return;
+    var pending = false;
+    var observer = new global.MutationObserver(function () {
+      if (pending) return;
+      pending = true;
+      var schedule = typeof global.requestAnimationFrame === 'function'
+        ? global.requestAnimationFrame
+        : function (fn) { return global.setTimeout(fn, 16); };
+      schedule(function () {
+        pending = false;
+        mountAutomaticNavs();
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
   }
 
   function isEditableElement(el) {
@@ -419,10 +508,12 @@
     document.addEventListener('DOMContentLoaded', function () {
       initThemeToggles();
       mountAllNavs();
+      watchAutomaticNavs();
     });
   } else {
     initThemeToggles();
     mountAllNavs();
+    watchAutomaticNavs();
   }
 
   global.SecOps = {

@@ -67,7 +67,7 @@ func TestAssetsAndNavRoutes(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &nav); err != nil {
 		t.Fatal(err)
 	}
-	if nav.Current != "cves" || len(nav.Items) != 2 {
+	if nav.Current != "cves" || len(nav.Items) != 2 || nav.Source != "local" {
 		t.Fatalf("unexpected nav response (unsafe URL should be dropped): %+v", nav)
 	}
 }
@@ -181,7 +181,13 @@ func TestSuiteNavVisualContract(t *testing.T) {
 	}
 	for _, want := range []string{
 		`searchParams.get('current')`,
-		`var current = activeKey || (data && data.current) || '';`,
+		`function autoNavKey(items)`,
+		`itemURL.origin !== pageURL.origin`,
+		`function resolveActiveNavKey(items, current, explicit)`,
+		`data.source === 'remote'`,
+		`function mountAutomaticNavs()`,
+		`new global.MutationObserver`,
+		`autoMount: true`,
 		`container.scrollWidth > container.clientWidth`,
 		`container.scrollLeft +=`,
 	} {
@@ -384,6 +390,23 @@ func TestResolveNavURLRealTimeAndFallback(t *testing.T) {
 	gotStale := ResolveNav(defaults)
 	if len(gotStale) != 1 || gotStale[0].Label != "Live V2" || hits.Load() != 3 {
 		t.Fatalf("expected stale Live V2 fallback on 500, got %+v (hits=%d)", gotStale, hits.Load())
+	}
+}
+
+func TestResolveNavWithSourceRemote(t *testing.T) {
+	resetNavCaches()
+	t.Cleanup(resetNavCaches)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"items":[{"key":"cves","label":"CVEs","url":"https://cves.example.test"}]}`))
+	}))
+	defer srv.Close()
+
+	t.Setenv("SECOPS_NAV_URL", srv.URL)
+	items, source := ResolveNavWithSource(nil)
+	if source != "remote" || len(items) != 1 || items[0].Key != "cves" {
+		t.Fatalf("centralized navigation source not reported: source=%q items=%+v", source, items)
 	}
 }
 

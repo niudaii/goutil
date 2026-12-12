@@ -20,6 +20,15 @@ Independent Go submodule providing reusable HTTP client, OpenID Connect cookie a
 3. `SECOPS_NAV_JSON`: Inline JSON string environment override.
 4. `Config.Defaults` + per-item `SECOPS_NAV_<KEY>_URL` overrides (`"-"` hides an item).
 
+The served `/secops/nav.json` payload includes a `source` field. When the
+centralized `SECOPS_NAV_URL` artifact is active, `source` is `"remote"`.
+`secops-shell.js` then auto-mounts a suite navigation into any
+`.secops-masthead-inner` that has no explicit navigation container. The
+navigation is shown only when the current page origin and path match an item
+in the centralized list; non-member sites keep the same masthead without a
+cross-site navigation. Existing `[data-secops-nav]` containers and explicit
+`window.SecOps.mountNav(...)` calls keep their previous behavior.
+
 ## CSS Redline Check
 
 SecOps CSS redlines: run `make check-ui` from this module with all ten sibling sites present; see [the checker guide](ui/csscheck/README.md) for source inventory, rules, latest check status and static-analysis limits.
@@ -29,5 +38,5 @@ SecOps CSS redlines: run `make check-ui` from this module with all ten sibling s
 Released as a Go submodule under tag `seckit/vX.Y.Z`:
 
 ```sh
-go get github.com/niudaii/goutil/seckit@v0.6.4
+go get github.com/niudaii/goutil/seckit@v0.6.8
 ```

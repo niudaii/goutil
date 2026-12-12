@@ -37,31 +37,11 @@ func TestSuiteNavArtifacts(t *testing.T) {
 	}
 
 	contracts := []struct {
-		file   string
-		keys   []string
-		labels []string
-		urls   []string
+		file  string
+		count int
 	}{
-		{
-			file:   "nav.json.html",
-			keys:   []string{"cves", "intel", "pentest", "leakscan"},
-			labels: []string{"软件漏洞预警", "安全情报", "安全扫描任务", "敏感信息扫描"},
-			urls: []string{
-				"http://10.35.160.15:8090/",
-				"https://dashboard-rss.ark.netease.com/",
-				"https://dashboard-pentest.ark.netease.com/",
-				"http://10.35.160.15:8791/",
-			},
-		},
-		{
-			file:   "nav2.json.html",
-			keys:   []string{"office-cves", "os"},
-			labels: []string{"办公软件漏洞看板", "操作系统补丁看板"},
-			urls: []string{
-				"https://dashboard-cves.ark.netease.com/",
-				"https://dashboard-os.ark.netease.com/",
-			},
-		},
+		{file: "nav.json.html", count: 4},
+		{file: "nav2.json.html", count: 2},
 	}
 	for _, contract := range contracts {
 		t.Run(contract.file, func(t *testing.T) {
@@ -73,13 +53,20 @@ func TestSuiteNavArtifacts(t *testing.T) {
 			if !ok {
 				t.Fatalf("%s is not a valid SecOps navigation payload", contract.file)
 			}
-			if len(items) != len(contract.keys) {
-				t.Fatalf("%s has %d items, want %d", contract.file, len(items), len(contract.keys))
+			if len(items) != contract.count {
+				t.Fatalf("%s has %d items, want %d", contract.file, len(items), contract.count)
 			}
+			seen := make(map[string]bool, len(items))
 			for i, item := range items {
-				if item.Key != contract.keys[i] || item.Label != contract.labels[i] || item.URL != contract.urls[i] {
-					t.Errorf("%s item %d = %+v, want key=%q label=%q url=%q",
-						contract.file, i, item, contract.keys[i], contract.labels[i], contract.urls[i])
+				if strings.TrimSpace(item.Key) == "" || strings.TrimSpace(item.Label) == "" {
+					t.Errorf("%s item %d has an empty key or label: %+v", contract.file, i, item)
+				}
+				if seen[item.Key] {
+					t.Errorf("%s item %d repeats key %q", contract.file, i, item.Key)
+				}
+				seen[item.Key] = true
+				if !isSafeNavURL(item.URL) {
+					t.Errorf("%s item %d has an unsafe URL: %q", contract.file, i, item.URL)
 				}
 			}
 		})

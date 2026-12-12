@@ -282,6 +282,14 @@
           frag.appendChild(a);
         }
         container.replaceChildren(frag);
+        var activeItem = container.querySelector('.is-active');
+        if (activeItem && container.scrollWidth > container.clientWidth) {
+          var containerRect = container.getBoundingClientRect();
+          var activeRect = activeItem.getBoundingClientRect();
+          if (activeRect.left < containerRect.left || activeRect.right > containerRect.right) {
+            container.scrollLeft += activeRect.left - containerRect.left - (container.clientWidth - activeRect.width) / 2;
+          }
+        }
       })
       .catch(function () {
         // Leave empty when /secops/nav.json is unavailable.

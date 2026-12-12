@@ -3,5 +3,5 @@
 SECOPS_ROOT ?= $(abspath ../..)
 
 check-ui:
-	go test ./ui/...
+	SECOPS_ROOT="$(SECOPS_ROOT)" go test ./ui/...
 	go run ./ui/cmd/csscheck -root "$(SECOPS_ROOT)"

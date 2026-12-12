@@ -182,6 +182,8 @@ func TestSuiteNavVisualContract(t *testing.T) {
 	for _, want := range []string{
 		`searchParams.get('current')`,
 		`var current = activeKey || (data && data.current) || '';`,
+		`container.scrollWidth > container.clientWidth`,
+		`container.scrollLeft +=`,
 	} {
 		if !strings.Contains(string(shell), want) {
 			t.Errorf("suite nav shell missing current override %q", want)
